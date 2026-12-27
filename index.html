@@ -2567,7 +2567,7 @@ Thiruvananthapuram:["Varkala","Attingal","Chirayinkeezhu","Nedumangad","Vamanapu
   function obFlush(){
     if(obBusy)return; var l=obLoad(); if(!l.length){obChip();return}
     obBusy=true; clearTimeout(obTimer); obChip(); var it=l[0];
-    call(it.body,it.cred).then(function(){
+    call(it.body,Object.assign({},it.cred,{sc:((getCred()||{}).sc)||''})).then(function(){
       obSave(obLoad().filter(function(x){return x.id!==it.id})); obBusy=false; obChip();
       if(obLoad().length) obFlush(); else afterSync();
     }).catch(function(err){
