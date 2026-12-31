@@ -3416,7 +3416,46 @@ Thiruvananthapuram:["Varkala","Attingal","Chirayinkeezhu","Nedumangad","Vamanapu
   window.SADA_ROLE_LOGIN=function(type){needLogin({type:type},function(){show('home')})};
   (function(){var m=location.hash.match(/^#login-(library|staff|sada|student)$/);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){} setTimeout(function(){window.SADA_ROLE_LOGIN(m[1])},0)}})();
 
-  window.HIKMA_CTX=function(){var c=getCred(),v=Object.keys(views).filter(function(k){return !views[k].hidden})[0]||'home';
+  var atDraft={},atLock={};
+function atChanges(p){var d=atDraft[p.id]||{},b=AT.marks[p.id]||[],l=[];Object.keys(d).forEach(function(s){var h=b.indexOf(s)>-1;if(d[s]&&!h)l.push({pid:p.id,sid:s,on:true});if(!d[s]&&h)l.push({pid:p.id,sid:s,on:false})});return l}
+function atEff(p){var b=(AT.marks[p.id]||[]).slice(),d=atDraft[p.id]||{};Object.keys(d).forEach(function(s){var i=b.indexOf(s);if(d[s]&&i<0)b.push(s);if(!d[s]&&i>-1)b.splice(i,1)});return b}
+function atLocked(p){return atLock[p.id]!==false&&(AT.marks[p.id]||[]).length>0}
+function atPending(){obLoad().forEach(function(it){var b=it.body;if(b.action!=='att.mark')return;(b.marks||[b]).forEach(function(m){var l=AT.marks[m.pid]=AT.marks[m.pid]||[],i=l.indexOf(m.sid);if(m.on===false){if(i>-1)l.splice(i,1)}else if(i<0)l.push(m.sid)})})}
+function atMark(sid,on){var p=curP();if(!p||atLocked(p))return;(atDraft[p.id]=atDraft[p.id]||{})[sid]=on;renderTake()}
+function onScan(txt,typed){var now=Date.now();if(!typed&&txt===aLast&&now-aLastT<2500)return;aLast=txt;aLastT=now;var p=curP();if(!p)return;
+  if(atLocked(p)){atSay('✗ Locked. Tap Edit first.','bad');return}
+  var sid=cardOf(txt),s=AT.students.find(function(x){return x.id===sid});
+  if(!s){atSay('✗ Not a student ID: '+txt,'bad');return}
+  if(p.cls!=='All'&&s.cls!==p.cls){atSay('✗ '+s.name+' is not in '+clsName(p.cls),'bad');return}
+  if(atEff(p).indexOf(sid)>-1){atSay('⚠ Already entered: '+s.name,'dup');return}
+  atMark(sid,true);atSay('✓ '+s.name+' (slide Save at the end)','ok')}
+function renderTake(){var p=curP();if(!p){$('atvName').textContent='This program was removed.';$('atvList').innerHTML='';return}
+  var eff=atEff(p),el=atElig(p),ids={},q=$('atvQ').value.trim().toUpperCase(),lk=atLocked(p),ch=atChanges(p).length;
+  el.forEach(function(s){ids[s.id]=1});
+  var pr=eff.filter(function(x){return ids[x]}).length,pc=el.length?Math.round(pr*100/el.length):0;
+  $('atvName').textContent=p.name;$('atvMeta').textContent=niceDate(p.date)+' · '+clsName(p.cls);
+  $('atvP').textContent=pr;$('atvA').textContent=el.length-pr;$('atvT').textContent=el.length;
+  $('atvPct').textContent='Present '+pc+'%'+(ch?' · not saved yet, slide Save':lk?' · saved':'');
+  $('atvSave').hidden=lk;$('atvEdit').hidden=!lk;$('atvScan').disabled=lk;$('atvIn').disabled=lk;
+  $('atvList').innerHTML=el.filter(function(s){return !q||s.name.toUpperCase().indexOf(q)>-1||s.id.indexOf(q)>-1}).map(function(s){var on=eff.indexOf(s.id)>-1;
+    return '<button type="button" class="'+(on?'on':'')+'" data-sid="'+esc(s.id)+'" aria-pressed="'+on+'"'+(lk?' disabled':'')+'><span class="ck">'+(on?'✓':'')+'</span><span><b>'+esc(s.name)+'</b><small>'+esc(s.id)+' · '+esc(clsName(s.cls))+'</small></span></button>'}).join('')||'<div class="emptyl">No students.</div>'}
+(function(){
+  var bar=document.createElement('div');bar.id='atvBar';
+  bar.innerHTML='<p class="note" id="atvPct"></p><div class="sw sv" id="atvSave"><span class="swt">Save</span><div class="swk" tabindex="0" role="button" aria-label="Slide right to save the attendance"></div></div><p class="msg err" id="atvErr" role="alert"></p><button type="button" class="btn small solid" id="atvEdit" hidden>✏️ Edit</button>';
+  $('atvScan').parentNode.insertBefore(bar,$('atvScan'));
+  slider($('atvSave'),function(done,say){
+    var p=curP();if(!p){done();return}
+    var list=atChanges(p);
+    if(!list.length){note($('atvErr'),'Nothing new to save.',1);done();return}
+    say('Saving…');
+    list.forEach(function(m){var l=AT.marks[p.id]=AT.marks[p.id]||[],i=l.indexOf(m.sid);if(m.on&&i<0)l.push(m.sid);if(!m.on&&i>-1)l.splice(i,1)});
+    delete atDraft[p.id];delete atLock[p.id];
+    try{localStorage.setItem('sada_att',JSON.stringify(AT))}catch(e){}
+    obAdd({action:'att.mark',pid:p.id,marks:list},'Attendance: '+p.name);
+    var st=atStat(p);note($('atvErr'),'Saved ✓ Present '+st.present+' of '+st.total+' ('+st.pc+'%)',0);done();renderTake()});
+  $('atvEdit').addEventListener('click',function(){var p=curP();if(!p)return;atLock[p.id]=false;note($('atvErr'),'',0);renderTake()});
+})();
+window.HIKMA_CTX=function(){var c=getCred(),v=Object.keys(views).filter(function(k){return !views[k].hidden})[0]||'home';
     return 'Open screen: '+v+'\n'+(c&&c.me?'Logged in as '+c.me.name+' ('+(TYPE_NAME[c.me.type]||c.me.type)+(c.me.title?', '+c.me.title:'')+')':'Not logged in.');};
 })();
 </script>
