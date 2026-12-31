@@ -2917,7 +2917,7 @@ Thiruvananthapuram:["Varkala","Attingal","Chirayinkeezhu","Nedumangad","Vamanapu
           '<div class="mbreak">'+br+'</div><div class="pacts">'+(PG.edit?'<button type="button" class="btn small" data-pedit="'+esc(p.id)+'">✏️ Edit</button>':'')+'<button type="button" class="rmv" data-rm="'+esc(p.id)+'">Remove</button></div></div>'}).join(''):'<div class="emptyl">No finished programs yet.</div>';
     }
   }
-  var LVLS=[30,60,100], LVL_NAME={30:'Normal · 1–30 (essay, poem, story…)',60:'Excellent · 1–60 (reverse quiz, moulid, stage…)',100:'Epic · 1–100 (magazine, mini arts fest…)'}, LVL_SHORT={30:'Normal',60:'Excellent',100:'Epic'};
+  var LVLS=[60,120,200], LVL_NAME={60:'Normal · 1–60 (essay, poem, story…)',120:'Excellent · 1–120 (reverse quiz, moulid, stage…)',200:'Epic · 1–200 (magazine, mini arts fest…)'}, LVL_SHORT={30:'Normal',60:'Normal',100:'Epic',120:'Excellent',200:'Epic'};
   /* staff marks: instant (saved in the background) */
   $('sProgList').addEventListener('click',function(e){
     var b=e.target.closest('.marks button.msv'); if(!b)return;
